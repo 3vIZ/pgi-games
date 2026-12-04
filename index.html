@@ -106,9 +106,25 @@ var TOUCH = {
     fireKey("keydown", k);
     setTimeout(function () { fireKey("keyup", k); }, 40);
   }
-  function fireMouse(type, x, y) {
+  function fireMouse(type, x, y, buttons) {
     var c = box.querySelector("canvas") || document.body;
-    c.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0 }));
+    var ev = new MouseEvent(type, {
+      clientX: x, clientY: y, screenX: x, screenY: y,
+      bubbles: true, cancelable: true, view: window,
+      button: 0, buttons: buttons || 0
+    });
+    c.dispatchEvent(ev);
+  }
+  // Unity reads input once per frame, so the press has to last a few frames
+  function tap(x, y) {
+    fireMouse("mousemove", x, y, 0);
+    setTimeout(function () {
+      fireMouse("mousedown", x, y, 1);
+      setTimeout(function () {
+        fireMouse("mouseup", x, y, 0);
+        fireMouse("click", x, y, 0);
+      }, 80);
+    }, 30);
   }
 
   var t = null; // current touch state
@@ -143,9 +159,8 @@ var TOUCH = {
   function end(e) {
     e.preventDefault(); e.stopImmediatePropagation();
     if (t && !t.swiped) { // it was a tap
-      fireMouse("mousedown", t.sx, t.sy);
-      fireMouse("mouseup", t.sx, t.sy);
-      fireMouse("click", t.sx, t.sy);
+      if (TOUCH.DEBUG) dbg.textContent = "tap";
+      tap(t.sx, t.sy);
     }
     t = null;
   }
