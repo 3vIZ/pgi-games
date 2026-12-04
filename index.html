@@ -49,6 +49,18 @@
   @media (prefers-reduced-motion: reduce) {
     #pgi-splash { animation-duration: 0.01s; animation-delay: 1.5s; }
   }
+
+
+
+
+
+  html, body, #gameContainer, #gameContainer canvas {
+    touch-action: none;            /* no browser scrolling, zooming or pull-to-refresh over the game */
+    overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
 </style>
 </head>
 <body>
@@ -69,7 +81,10 @@ var TOUCH = {
   SWIPE_PX: 12,        // lower = fires sooner
   INVERT_X: false,     // true = swap left/right
   INVERT_Y: false,     // true = swap up/down
-  DEBUG: true,         // shows the detected swipe direction in the top-left corner
+  ENABLED: true,       // false = swipes go to the game untouched (menus scroll normally)
+  FLICK_MS: 200,       // a swipe must reach SWIPE_PX within this time to count as a flick; slower drags (menu scrolling) go to the game untouched
+  AMBIGUITY: 1.3,      // how clearly one direction must win over the other before it fires (diagonal swipes wait a little longer)
+  DEBUG: false,        // true = shows the detected swipe direction in the top-left corner
   SWAP_AXES: false     // true = swap horizontal/vertical
 };
 
@@ -127,6 +142,7 @@ var TOUCH = {
     }, 30);
   }
 
+  window.pressDir = press; // used by the bot
   var t = null; // current touch state
 
   // Taps are left alone: touchstart and touchend go to the game untouched, so menus work natively.
@@ -138,15 +154,20 @@ var TOUCH = {
   var bypass = false; // true for a moment after a short tap: layer does nothing
 
   window.addEventListener("touchmove", function (e) {
-    if (bypass || !t) return; // game handles it natively
+    if (bypass || !t || !TOUCH.ENABLED) return; // game handles it natively
+    // slow drags (like scrolling a menu) are not flicks: leave them to the game
+    if (!t.swiped && (t.slow || Date.now() - t.start > TOUCH.FLICK_MS)) { t.slow = true; return; }
     for (var i = 0; i < e.changedTouches.length; i++) {
       var p = e.changedTouches[i];
       if (p.identifier !== t.id) continue;
       var dx = p.clientX - t.x, dy = p.clientY - t.y;
+      var ax = Math.abs(dx), ay = Math.abs(dy), big = Math.max(ax, ay), small = Math.min(ax, ay);
       // small finger wobble (a tap) is left alone so the game still sees a clean tap
-      if (!t.swiped && Math.max(Math.abs(dx), Math.abs(dy)) < TOUCH.SWIPE_PX) return;
+      if (!t.swiped && big < TOUCH.SWIPE_PX) return;
       e.preventDefault(); e.stopImmediatePropagation();
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < TOUCH.SWIPE_PX) return;
+      if (big < TOUCH.SWIPE_PX) return;
+      // a diagonal swipe waits a little longer until one direction clearly wins
+      if (small * TOUCH.AMBIGUITY > big && big < 2.5 * TOUCH.SWIPE_PX) return;
       if (TOUCH.SWAP_AXES) { var s = dx; dx = dy; dy = s; }
       var dir;
       if (Math.abs(dx) > Math.abs(dy)) {
