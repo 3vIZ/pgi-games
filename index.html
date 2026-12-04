@@ -48,6 +48,8 @@
 <script src="https://cdn.jsdelivr.net/gh/lee2sman/everyday@d45d601d2c4d60adf809a0b677c00b7d12aba7e9/96/TemplateData/UnityProgress.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/topvaz/gfiles1@738d9cb2953428620c44ba7cdb62705b6540bb00/tomb-of-the-mask/d5fuh3d/UnityLoader.js"></script>
 <script>
+  // Unity 2018 shows "WebGL is not supported on mobiles" when it detects a phone; tell it not to
+  try { UnityLoader.SystemInfo.mobile = false; } catch (e) {}
   var gameInstance = UnityLoader.instantiate(
     "gameContainer",
     "https://cdn.jsdelivr.net/gh/topvaz/gfiles1@738d9cb2953428620c44ba7cdb62705b6540bb00/tomb-of-the-mask/d5fuh3d/totm.json",
