@@ -78,12 +78,11 @@
    If a direction is still wrong, flip these settings. */
 var TOUCH = {
   MODE: "keys",       // "off" = game's own touch works untouched; "keys" = experimental swipe-to-arrow-keys
-  SWIPE_PX: 12,        // lower = fires sooner
+  SWIPE_PX: 8,         // how far the finger must travel (from where it touched) to count as a swipe
+  WINDOW_MS: 20,       // the swipe must happen inside this window, which starts at the first finger movement. One swipe per touch; after the window the layer ignores the touch
   INVERT_X: false,     // true = swap left/right
   INVERT_Y: false,     // true = swap up/down
   ENABLED: true,       // false = swipes go to the game untouched (menus scroll normally)
-  FLICK_MS: 200,       // a swipe must reach SWIPE_PX within this time to count as a flick; slower drags (menu scrolling) go to the game untouched
-  AMBIGUITY: 1.3,      // how clearly one direction must win over the other before it fires (diagonal swipes wait a little longer)
   DEBUG: false,        // true = shows the detected swipe direction in the top-left corner
   SWAP_AXES: false     // true = swap horizontal/vertical
 };
@@ -148,37 +147,32 @@ var TOUCH = {
   // Taps are left alone: touchstart and touchend go to the game untouched, so menus work natively.
   window.addEventListener("touchstart", function (e) {
     var p = e.changedTouches[0];
-    t = { id: p.identifier, x: p.clientX, y: p.clientY, sx: p.clientX, sy: p.clientY, swiped: false, start: Date.now() };
+    t = { id: p.identifier, x: p.clientX, y: p.clientY, sx: p.clientX, sy: p.clientY, swiped: false, dead: false, fm: null, start: Date.now() };
   }, { capture: true, passive: true });
 
   var bypass = false; // true for a moment after a short tap: layer does nothing
 
   window.addEventListener("touchmove", function (e) {
-    if (bypass || !t || !TOUCH.ENABLED) return; // game handles it natively
-    // slow drags (like scrolling a menu) are not flicks: leave them to the game
-    if (!t.swiped && (t.slow || Date.now() - t.start > TOUCH.FLICK_MS)) { t.slow = true; return; }
-    for (var i = 0; i < e.changedTouches.length; i++) {
-      var p = e.changedTouches[i];
-      if (p.identifier !== t.id) continue;
-      var dx = p.clientX - t.x, dy = p.clientY - t.y;
-      var ax = Math.abs(dx), ay = Math.abs(dy), big = Math.max(ax, ay), small = Math.min(ax, ay);
-      // small finger wobble (a tap) is left alone so the game still sees a clean tap
-      if (!t.swiped && big < TOUCH.SWIPE_PX) return;
-      e.preventDefault(); e.stopImmediatePropagation();
-      if (big < TOUCH.SWIPE_PX) return;
-      // a diagonal swipe waits a little longer until one direction clearly wins
-      if (small * TOUCH.AMBIGUITY > big && big < 2.5 * TOUCH.SWIPE_PX) return;
-      if (TOUCH.SWAP_AXES) { var s = dx; dx = dy; dy = s; }
-      var dir;
-      if (Math.abs(dx) > Math.abs(dy)) {
-        dir = (dx > 0) !== TOUCH.INVERT_X ? "right" : "left";
-      } else {
-        dir = (dy > 0) !== TOUCH.INVERT_Y ? "down" : "up";
-      }
-      press(dir);
-      t.swiped = true;
-      t.x = p.clientX; t.y = p.clientY; // reset so chained swipes work in one drag
+    if (bypass || !t || !TOUCH.ENABLED || t.dead) return; // the game handles it natively
+    if (t.swiped) { e.preventDefault(); e.stopImmediatePropagation(); return; } // already fired: swallow the rest of this drag, press nothing more
+    var p = null;
+    for (var i = 0; i < e.changedTouches.length; i++) if (e.changedTouches[i].identifier === t.id) p = e.changedTouches[i];
+    if (!p) return;
+    var now = Date.now();
+    if (t.fm === null) t.fm = now;                       // window opens at the first movement
+    if (now - t.fm > TOUCH.WINDOW_MS) { t.dead = true; return; } // window closed: hands off for this touch
+    var dx = p.clientX - t.sx, dy = p.clientY - t.sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < TOUCH.SWIPE_PX) return; // not far enough yet: still the game's
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (TOUCH.SWAP_AXES) { var sw = dx; dx = dy; dy = sw; }
+    var dir;
+    if (Math.abs(dx) > Math.abs(dy)) {
+      dir = (dx > 0) !== TOUCH.INVERT_X ? "right" : "left";
+    } else {
+      dir = (dy > 0) !== TOUCH.INVERT_Y ? "down" : "up";
     }
+    press(dir);
+    t.swiped = true;
   }, { capture: true, passive: false });
 
   function end() {
