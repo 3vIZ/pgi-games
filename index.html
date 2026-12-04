@@ -41,6 +41,10 @@
 <div id="pgi-splash"><span>PGI GAMES</span></div>
 <div id="pgi-watermark">PGI GAMES</div>
 
+<div class="webgl-content">
+  <div id="gameContainer" style="width:100vw;height:100vh;padding:0;margin:0;border:0;position:relative;background:#231f20;"></div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/gh/lee2sman/everyday@d45d601d2c4d60adf809a0b677c00b7d12aba7e9/96/TemplateData/UnityProgress.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/topvaz/gfiles1@738d9cb2953428620c44ba7cdb62705b6540bb00/tomb-of-the-mask/d5fuh3d/UnityLoader.js"></script>
 <script>
@@ -54,15 +58,13 @@
   );
 </script>
 
-<div class="webgl-content">
-  <div id="gameContainer" style="width:100vw;height:100vh;padding:0;margin:0;border:0;position:relative;background:#231f20;"></div>
-</div>
 
 <script>
 /* Touch layer: swipes fire arrow-key presses the moment the finger moves
    SWIPE_PX pixels; taps are passed to the game as mouse clicks.
    If a direction is still wrong, flip these settings. */
 var TOUCH = {
+  MODE: "off",        // "off" = game's own touch works untouched; "keys" = experimental swipe-to-arrow-keys
   SWIPE_PX: 12,        // lower = fires sooner
   INVERT_X: false,     // true = swap left/right
   INVERT_Y: false,     // true = swap up/down
@@ -70,6 +72,7 @@ var TOUCH = {
 };
 
 (function () {
+  if (TOUCH.MODE !== "keys") return; // leave the game's touch controls alone
   var box = document.getElementById("gameContainer");
   var KEYS = {
     left:  { key: "ArrowLeft",  code: "ArrowLeft",  keyCode: 37 },
@@ -82,7 +85,14 @@ var TOUCH = {
     var e = new KeyboardEvent(type, { key: k.key, code: k.code, bubbles: true, cancelable: true });
     Object.defineProperty(e, "keyCode", { get: function () { return k.keyCode; } });
     Object.defineProperty(e, "which",   { get: function () { return k.keyCode; } });
-    document.dispatchEvent(e);
+    var c = box.querySelector("canvas");
+    [c, document, window].forEach(function (tg) {
+      if (!tg) return;
+      var ev = new KeyboardEvent(type, { key: k.key, code: k.code, bubbles: true, cancelable: true });
+      Object.defineProperty(ev, "keyCode", { get: function () { return k.keyCode; } });
+      Object.defineProperty(ev, "which",   { get: function () { return k.keyCode; } });
+      tg.dispatchEvent(ev);
+    });
   }
   function press(dir) {
     var k = KEYS[dir];
