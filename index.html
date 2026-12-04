@@ -60,28 +60,6 @@
   <div id="gameContainer" style="width:100vw;height:100vh;padding:0;margin:0;border:0;position:relative;background:#231f20;"></div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/gh/lee2sman/everyday@d45d601d2c4d60adf809a0b677c00b7d12aba7e9/96/TemplateData/UnityProgress.js"></script>
-<script src="https://cdn.jsdelivr.net/gh/topvaz/gfiles1@738d9cb2953428620c44ba7cdb62705b6540bb00/tomb-of-the-mask/d5fuh3d/UnityLoader.js"></script>
-<script>
-  // Unity 2018 shows "WebGL is not supported on mobiles" when it detects a phone; tell it not to
-  try { UnityLoader.SystemInfo.mobile = false; } catch (e) {}
-  var gameInstance = UnityLoader.instantiate(
-    "gameContainer",
-    "https://cdn.jsdelivr.net/gh/topvaz/gfiles1@738d9cb2953428620c44ba7cdb62705b6540bb00/tomb-of-the-mask/d5fuh3d/totm.json",
-    {
-      onProgress: UnityProgress,
-      // skip the browser-compatibility warning and just try to start the game
-      compatibilityCheck: function (instance, onsuccess, onerror) { onsuccess(); },
-      Module: {
-        // returning true stops Unity from showing its error popup
-        errorhandler: function (message, filename, line) { console.warn("Unity:", message); return true; },
-        onRuntimeInitialized: function () { UnityProgress(gameInstance, "complete"); }
-      }
-    }
-  );
-</script>
-
-
 <script>
 /* Touch layer: swipes fire arrow-key presses the moment the finger moves
    SWIPE_PX pixels; taps are passed to the game as mouse clicks.
@@ -91,12 +69,13 @@ var TOUCH = {
   SWIPE_PX: 12,        // lower = fires sooner
   INVERT_X: false,     // true = swap left/right
   INVERT_Y: false,     // true = swap up/down
+  DEBUG: true,         // shows the detected swipe direction in the top-left corner
   SWAP_AXES: false     // true = swap horizontal/vertical
 };
 
 (function () {
   if (TOUCH.MODE !== "keys") return; // leave the game's touch controls alone
-  var box = document.getElementById("gameContainer");
+  var box = { querySelector: function (q) { return document.querySelector("#gameContainer " + q) || document.querySelector(q); } };
   var KEYS = {
     left:  { key: "ArrowLeft",  code: "ArrowLeft",  keyCode: 37 },
     up:    { key: "ArrowUp",    code: "ArrowUp",    keyCode: 38 },
@@ -117,25 +96,30 @@ var TOUCH = {
       tg.dispatchEvent(ev);
     });
   }
+  var dbg = document.createElement("div");
+  dbg.style.cssText = "position:fixed;left:8px;top:8px;z-index:10000;font:12px system-ui;color:#0f0;background:#0008;padding:3px 6px;pointer-events:none";
+  dbg.textContent = "touch layer on";
+  document.addEventListener("DOMContentLoaded", function () { document.body.appendChild(dbg); });
   function press(dir) {
+    if (TOUCH.DEBUG) dbg.textContent = "swipe: " + dir; else dbg.style.display = "none";
     var k = KEYS[dir];
     fireKey("keydown", k);
     setTimeout(function () { fireKey("keyup", k); }, 40);
   }
   function fireMouse(type, x, y) {
-    var c = box.querySelector("canvas") || box;
+    var c = box.querySelector("canvas") || document.body;
     c.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0 }));
   }
 
   var t = null; // current touch state
 
-  box.addEventListener("touchstart", function (e) {
+  window.addEventListener("touchstart", function (e) {
     e.preventDefault(); e.stopImmediatePropagation();
     var p = e.changedTouches[0];
     t = { id: p.identifier, x: p.clientX, y: p.clientY, sx: p.clientX, sy: p.clientY, swiped: false };
   }, { capture: true, passive: false });
 
-  box.addEventListener("touchmove", function (e) {
+  window.addEventListener("touchmove", function (e) {
     e.preventDefault(); e.stopImmediatePropagation();
     if (!t) return;
     for (var i = 0; i < e.changedTouches.length; i++) {
@@ -165,10 +149,33 @@ var TOUCH = {
     }
     t = null;
   }
-  box.addEventListener("touchend", end, { capture: true, passive: false });
-  box.addEventListener("touchcancel", end, { capture: true, passive: false });
+  window.addEventListener("touchend", end, { capture: true, passive: false });
+  window.addEventListener("touchcancel", end, { capture: true, passive: false });
 })();
 </script>
+<script src="https://cdn.jsdelivr.net/gh/lee2sman/everyday@d45d601d2c4d60adf809a0b677c00b7d12aba7e9/96/TemplateData/UnityProgress.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/topvaz/gfiles1@738d9cb2953428620c44ba7cdb62705b6540bb00/tomb-of-the-mask/d5fuh3d/UnityLoader.js"></script>
+<script>
+  // Unity 2018 shows "WebGL is not supported on mobiles" when it detects a phone; tell it not to
+  try { UnityLoader.SystemInfo.mobile = false; } catch (e) {}
+  var gameInstance = UnityLoader.instantiate(
+    "gameContainer",
+    "https://cdn.jsdelivr.net/gh/topvaz/gfiles1@738d9cb2953428620c44ba7cdb62705b6540bb00/tomb-of-the-mask/d5fuh3d/totm.json",
+    {
+      onProgress: UnityProgress,
+      // skip the browser-compatibility warning and just try to start the game
+      compatibilityCheck: function (instance, onsuccess, onerror) { onsuccess(); },
+      Module: {
+        // returning true stops Unity from showing its error popup
+        errorhandler: function (message, filename, line) { console.warn("Unity:", message); return true; },
+        onRuntimeInitialized: function () { UnityProgress(gameInstance, "complete"); }
+      }
+    }
+  );
+</script>
+
+
+
 
 </body>
 </html>
