@@ -4,6 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PGI GAMES</title>
+<script>
+/* Make the page look like a desktop browser. Must run before UnityLoader.js. */
+(function () {
+  var UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+  function def(prop, val) {
+    try { Object.defineProperty(navigator, prop, { get: function () { return val; }, configurable: true }); } catch (e) {}
+  }
+  def("userAgent", UA);
+  def("appVersion", UA.replace("Mozilla/", ""));
+  def("platform", "Win32");
+  def("vendor", "Google Inc.");
+  def("maxTouchPoints", 0);
+  try { Object.defineProperty(navigator, "userAgentData", { get: function () { return undefined; }, configurable: true }); } catch (e) {}
+})();
+</script>
 <link href="https://cdn.jsdelivr.net/gh/lee2sman/everyday@d45d601d2c4d60adf809a0b677c00b7d12aba7e9/96/TemplateData/style.css" rel="stylesheet">
 <style>
   html, body { margin: 0; padding: 0; background: #231f20; }
