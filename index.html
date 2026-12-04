@@ -53,7 +53,13 @@
     "https://cdn.jsdelivr.net/gh/topvaz/gfiles1@738d9cb2953428620c44ba7cdb62705b6540bb00/tomb-of-the-mask/d5fuh3d/totm.json",
     {
       onProgress: UnityProgress,
-      Module: { onRuntimeInitialized: function () { UnityProgress(gameInstance, "complete"); } }
+      // skip the browser-compatibility warning and just try to start the game
+      compatibilityCheck: function (instance, onsuccess, onerror) { onsuccess(); },
+      Module: {
+        // returning true stops Unity from showing its error popup
+        errorhandler: function (message, filename, line) { console.warn("Unity:", message); return true; },
+        onRuntimeInitialized: function () { UnityProgress(gameInstance, "complete"); }
+      }
     }
   );
 </script>
