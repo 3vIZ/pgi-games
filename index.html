@@ -132,16 +132,20 @@ var TOUCH = {
   // Taps are left alone: touchstart and touchend go to the game untouched, so menus work natively.
   window.addEventListener("touchstart", function (e) {
     var p = e.changedTouches[0];
-    t = { id: p.identifier, x: p.clientX, y: p.clientY, sx: p.clientX, sy: p.clientY, swiped: false };
+    t = { id: p.identifier, x: p.clientX, y: p.clientY, sx: p.clientX, sy: p.clientY, swiped: false, start: Date.now() };
   }, { capture: true, passive: true });
 
+  var bypass = false; // true for a moment after a short tap: layer does nothing
+
   window.addEventListener("touchmove", function (e) {
-    e.preventDefault(); e.stopImmediatePropagation();
-    if (!t) return;
+    if (bypass || !t) return; // game handles it natively
     for (var i = 0; i < e.changedTouches.length; i++) {
       var p = e.changedTouches[i];
       if (p.identifier !== t.id) continue;
       var dx = p.clientX - t.x, dy = p.clientY - t.y;
+      // small finger wobble (a tap) is left alone so the game still sees a clean tap
+      if (!t.swiped && Math.max(Math.abs(dx), Math.abs(dy)) < TOUCH.SWIPE_PX) return;
+      e.preventDefault(); e.stopImmediatePropagation();
       if (Math.max(Math.abs(dx), Math.abs(dy)) < TOUCH.SWIPE_PX) return;
       if (TOUCH.SWAP_AXES) { var s = dx; dx = dy; dy = s; }
       var dir;
@@ -156,7 +160,15 @@ var TOUCH = {
     }
   }, { capture: true, passive: false });
 
-  function end() { t = null; }
+  function end() {
+    // short tap (under 1 second, no swipe): switch the layer off, back on after 1 ms
+    if (t && !t.swiped && Date.now() - t.start < 1000) {
+      bypass = true;
+      setTimeout(function () { bypass = false; }, 1);
+      if (TOUCH.DEBUG) dbg.textContent = "tap";
+    }
+    t = null;
+  }
   window.addEventListener("touchend", end, { capture: true, passive: true });
   window.addEventListener("touchcancel", end, { capture: true, passive: true });
 })();
